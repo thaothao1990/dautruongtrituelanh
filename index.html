@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đấu Trường Tri Thức — Chiêu Thức Truyền Thuyết</title>
+  <!-- Các thư viện hỗ trợ đọc Word (.docx), tạo mã QR và kết nối thời gian thực P2P -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #070b14;
+      --panel: #101726;
+      --border: #273654;
+      --gold: #f5c451;
+      --gold-dark: #b47b1e;
+      --cyan: #38bdf8;
+      --red: #ef4444;
+      --green: #22c55e;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #131e36 0%, #070b14 70%);
+      color: #f1f5f9; min-height: 100vh; overflow-x: hidden;
+    }
+    header {
+      background: linear-gradient(90deg, #090e1a, #17233d, #090e1a);
+      border-bottom: 2px solid var(--gold);
+      padding: 12px 20px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    }
+    header h1 {
+      font-size: 1.2rem; color: var(--gold); text-transform: uppercase; letter-spacing: 1px;
+      text-shadow: 0 2px 10px rgba(245, 196, 81, 0.35);
+    }
+    .nav-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btns button {
+      background: #182238; color: #e2e8f0; border: 1px solid #33456b;
+      padding: 9px 15px; border-radius: 8px; cursor: pointer; font-weight: 700; transition: 0.2s;
+    }
+    .nav-btns button.active, .nav-btns button:hover {
+      background: linear-gradient(135deg, #f5c451, #d99b26); color: #090d16; border-color: var(--gold);
+    }
+    .container { max-width: 1220px; margin: 18px auto; padding: 0 14px; }
+    .card {
+      background: rgba(16, 23, 38, 0.95); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; margin-bottom: 18px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    }
+    .hidden { display: none !important; }
+    .toast-box {
+      position: fixed; top: 18px; right: 18px; z-index: 9999;
+      background: #1e293b; border: 2px solid var(--gold); color: #fff;
+      padding: 12px 18px; border-radius: 10px; font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6); max-width: 380px;
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    .warn-box {
+      background: rgba(239, 68, 68, 0.15); border: 1px solid var(--red);
+      color: #fca5a5; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.9rem;
+    }
+    .btn {
+      background: linear-gradient(135deg, #f5c451, #d97706); color: #090d16;
+      border: none; padding: 10px 18px; border-radius: 9px; font-weight: 800;
+      cursor: pointer; font-size: 0.93rem; transition: 0.2s; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+    .btn-cyan { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; }
+    .btn-purple { background: linear-gradient(135deg, #a855f7, #7e22ce); color: #fff; }
+    .btn-green { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff; }
+    .btn-red { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
+    .mode-active { outline: 3px solid #fde047; box-shadow: 0 0 16px rgba(250, 204, 21, 0.65); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: 1.3fr 0.8fr 1fr; gap: 14px; }
+    @media (max-width: 850px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .upload-zone {
+      border: 2px dashed var(--cyan); border-radius: 12px; padding: 22px;
+      text-align: center; background: rgba(56, 189, 248, 0.05); cursor: pointer;
+    }
+    .pin-display {
+      font-size: 2.5rem; font-weight: 900; letter-spacing: 6px; color: var(--gold);
+      background: #080c15; padding: 8px 22px; border-radius: 12px; border: 2px solid var(--gold);
+      display: inline-block; margin: 8px 0;
+    }
+    #qrcode { background: #fff; padding: 10px; border-radius: 12px; display: inline-block; margin: 8px 0; }
+    .q-preview { max-height: 240px; overflow-y: auto; background: #080c15; padding: 12px; border-radius: 10px; font-size: 0.88rem; }
+    .q-item { border-bottom: 1px solid #1e293b; padding: 8px 0; }
+    .q-opts-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 4px; color: #cbd5e1; }
+    .ans-correct { color: var(--green); font-weight: 700; }
+
+    /* ==================== THẺ NHÂN VẬT KHUNG VÀNG KIM ==================== */
+    .roster-banner {
+      text-align: center; font-size: 1.2rem; font-weight: 900; color: #f8fafc;
+      letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 14px;
+      padding: 8px; border-bottom: 2px solid rgba(245, 196, 81, 0.45);
+    }
+    .char-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 10px;
+    }
+    @media (max-width: 980px) { .char-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .char-grid { grid-template-columns: 1fr; } }
+
+    .char-card {
+      background: linear-gradient(180deg, #162038 0%, #0b101d 100%);
+      border: 2px solid #8c6623;
+      border-radius: 10px;
+      padding: 7px;
+      cursor: pointer;
+      transition: 0.22s;
+      position: relative;
+      box-shadow: inset 0 0 0 1px rgba(245, 196, 81, 0.25), 0 6px 16px rgba(0,0,0,0.6);
+    }
+    .char-card:hover {
+      border-color: var(--gold);
+      transform: translateY(-4px);
+      box-shadow: 0 0 20px rgba(245, 196, 81, 0.4);
+    }
+    .char-card.selected {
+      border-color: #fde047;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.75), inset 0 0 12px rgba(250, 204, 21, 0.3);
+    }
+    .char-card.selected::after {
+      content: "✔ ĐÃ CHỌN";
+      position: absolute; top: 10px; right: 10px;
+      background: var(--gold); color: #000; font-size: 0.7rem; font-weight: 900;
+      padding: 2px 7px; border-radius: 4px; z-index: 3;
+    }
+    .char-art-box {
+      width: 100%; height: 165px; border-radius: 6px; overflow: hidden;
+      border: 1px solid rgba(245, 196, 81, 0.4); position: relative;
+    }
+    .char-art-box svg { width: 100%; height: 100%; display: block; }
+    .char-plate {
+      margin-top: -14px; position: relative; z-index: 2;
+      background: linear-gradient(90deg, rgba(15,23,42,0.92), rgba(30,41,59,0.98), rgba(15,23,42,0.92));
+      border-top: 1px solid var(--gold);
+      border-bottom: 1px solid var(--gold);
+      padding: 6px 4px; text-align: center;
+    }
+    .char-title {
+      font-weight: 900; font-size: 0.94rem; color: #ffffff;
+      text-transform: uppercase; letter-spacing: 0.6px;
+    }
+    .char-sub {
+      font-size: 0.73rem; color: #e2e8f0; margin-top: 2px; font-weight: 600;
+    }
+
+    /* ==================== BẢNG XẾP HẠNG ==================== */
+    .lb-table-wrap { overflow-x: auto; margin-top: 10px; }
+    table.lb-table {
+      width: 100%; border-collapse: collapse; background: #090e1a; border-radius: 10px; overflow: hidden;
+    }
+    table.lb-table th {
+      background: linear-gradient(90deg, #1e293b, #293752);
+      color: var(--gold); padding: 11px 12px; text-align: left; font-size: 0.85rem; text-transform: uppercase;
+    }
+    table.lb-table td {
+      padding: 10px 12px; border-bottom: 1px solid #1e293b; font-size: 0.88rem; color: #f1f5f9;
+    }
+    table.lb-table tr:nth-child(1) td { background: rgba(245, 196, 81, 0.12); font-weight: 700; }
+    table.lb-table tr:nth-child(2) td { background: rgba(148, 163, 184, 0.08); }
+    table.lb-table tr:nth-child(3) td { background: rgba(180, 83, 9, 0.08); }
+
+    /* ==================== SÀN ĐẤU & HUD ==================== */
+    .arena-wrap {
+      position: relative; border-radius: 14px; overflow: hidden;
+      border: 2px solid var(--gold); background: #050811;
+    }
+    canvas#battleCanvas { width: 100%; height: 360px; display: block; }
+    .hud-top {
+      position: absolute; top: 10px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 14px; pointer-events: none;
+    }
+    .fighter-hud {
+      width: 43%; background: rgba(8, 12, 22, 0.86); padding: 8px 12px;
+      border-radius: 10px; border: 1px solid #475569;
+    }
+    .fighter-name { font-weight: 800; font-size: 0.85rem; display: flex; justify-content: space-between; margin-bottom: 4px; gap: 6px; }
+    .hp-bar-bg { width: 100%; height: 16px; background: #1e293b; border-radius: 8px; overflow: hidden; border: 1px solid #64748b; }
+    .hp-bar-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #84cc16); transition: width 0.25s ease-out; }
+    .hp-bar-fill.p2 { background: linear-gradient(90deg, #f97316, #ef4444); float: right; }
+    .timer-badge {
+      background: #080c15; border: 2px solid var(--gold); color: var(--gold);
+      font-weight: 900; font-size: 1.3rem; width: 52px; height: 52px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .ambush-banner {
+      position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
+      background: linear-gradient(90deg, transparent, rgba(220, 38, 38, 0.94), transparent);
+      color: #fff; font-weight: 900; font-size: 1.35rem; padding: 9px 44px;
+      text-transform: uppercase; letter-spacing: 1.5px; text-shadow: 0 2px 10px #000;
+      opacity: 0; pointer-events: none; transition: 0.2s; white-space: nowrap;
+    }
+    .ambush-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+
+    .move-demo-bar {
+      position: absolute; bottom: 8px; left: 10px; right: 10px;
+      display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; z-index: 4;
+    }
+    .move-demo-bar button {
+      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(245,196,81,0.55);
+      color: #fde68a; font-size: 0.74rem; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-weight: 700;
+    }
+    .move-demo-bar button:hover { background: var(--gold); color: #000; }
+
+    /* ==================== CÂU HỎI 4 ĐÁP ÁN ==================== */
+    .quiz-panel { background: #0d1424; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 12px; }
+    .question-text { font-size: 1.12rem; font-weight: 700; color: #fff; margin-bottom: 14px; line-height: 1.45; }
+    .options-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 640px) { .options-grid { grid-template-columns: 1fr; } }
+    .opt-btn {
+      background: #1a243b; border: 2px solid #334155; color: #f8fafc;
+      padding: 13px 15px; border-radius: 10px; text-align: left; font-size: 0.96rem;
+      cursor: pointer; font-weight: 600; transition: 0.15s; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .opt-btn:hover:not(:disabled) { border-color: var(--gold); background: #243252; }
+    .opt-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .opt-btn.correct { background: rgba(34, 197, 94, 0.25); border-color: var(--green); color: #86efac; }
+    .opt-btn.wrong { background: rgba(239, 68, 68, 0.25); border-color: var(--red); color: #fca5a5; }
+    .opt-letter {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 28px; height: 28px; border-radius: 7px;
+      background: #090d16; border: 1px solid var(--gold); color: var(--gold);
+      font-weight: 800; font-size: 0.9rem; margin-right: 8px;
+    }
+    .key-hint { font-size: 0.74rem; background: #090d16; padding: 2px 7px; border-radius: 5px; color: var(--gold); white-space: nowrap; }
+    input[type="text"], select {
+      background: #080c15; border: 1px solid #334155; color: #fff; padding: 10px 12px;
+      border-radius: 8px; font-size: 0.96rem; width: 100%; margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="toastArea"></div>
+
+<header>
+  <h1>⚔️ Đấu Trường Tri Thức — Chiêu Thức Truyền Thuyết</h1>
+  <div class="nav-btns">
+    <button id="tabTeacher" class="active" onclick="switchTab('teacher')">👨‍🏫 Giáo Viên & BXH</button>
+    <button id="tabStudent" onclick="switchTab('student')">🎮 Học Sinh Vào Đấu</button>
+  </div>
+</header>
+
+<div class="container">
+  <div id="localFileWarn" class="warn-box hidden">
+    ℹ️ <b>Chế độ chạy thử trong Canvas / Nội bộ:</b> Kết nối phòng PIN, tải đề Word và Bảng xếp hạng đang hoạt động qua kênh nội bộ an toàn (không dùng WebSocket ngoài). Khi bạn đưa tệp lên Netlify Drop hoặc GitHub Pages, học sinh có thể quét <b>Mã QR</b> từ điện thoại để kết nối trực tiếp.
+  </div>
+
+  <!-- ==================== PHẦN 1: GIÁO VIÊN & BẢNG XẾP HẠNG ==================== -->
+  <div id="teacherView">
+    <div class="grid-2">
+      <div class="card">
+        <h2 style="color: var(--cyan); margin-bottom: 10px;">1. Tải Đề Thi Word (.docx) — Đủ 4 Đáp Án A, B, C, D</h2>
+        <p style="font-size: 0.88rem; color: #94a3b8; margin-bottom: 12px;">
+          Hệ thống tự động nhận diện đầy đủ 4 phương án A, B, C, D (trong bảng, nhiều dòng, 1 hàng ngang hoặc Shift+Enter) và xác định <b>đáp án đúng in đậm</b>.
+        </p>
+        <div class="upload-zone" onclick="document.getElementById('docxInput').click()">
+          <div style="font-size: 2rem;">📄</div>
+          <div style="font-weight: 700; margin-top: 6px;">Bấm để chọn file Word (.docx)</div>
+          <div style="font-size: 0.82rem; color: #94a3b8; margin-top: 4px;">Tự động tách đầy đủ A, B, C, D và đáp án bôi đậm</div>
+          <input type="file" id="docxInput" accept=".docx" class="hidden" onchange="handleDocxUpload(event)" />
+        </div>
+        <div style="margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="btn btn-cyan" onclick="loadSampleQuestions()">⚡ Nạp bộ đề mẫu (6 câu)</button>
+          <button class="btn btn-green" onclick="createRoom()">🚀 Tạo Phòng & Mã QR</button>
+        </div>
+        <div id="questionStats" style="margin-top: 12px; font-weight: 700; color: var(--gold);"></div>
+        <div id="questionPreview" class="q-preview hidden" style="margin-top: 10px;"></div>
+      </div>
+
+      <div class="card" style="text-align: center;">
+        <h2 style="color: var(--gold); margin-bottom: 8px;">2. Phòng Thi & Mã QR Học Sinh</h2>
+        <p style="font-size: 0.88rem; color: #94a3b8;">Học sinh quét mã QR hoặc nhập mã PIN để tải đề & vào đấu</p>
+        <div id="roomBox" class="hidden">
+          <div style="margin-top: 6px; font-size: 0.85rem; color: #cbd5e1;">MÃ PIN PHÒNG THI:</div>
+          <div id="roomPinDisplay" class="pin-display">----</div>
+          <div><div id="qrcode"></div></div>
+          <div style="margin: 8px 0;">
+            <input type="text" id="shareLinkInput" readonly style="text-align: center; font-size: 0.85rem;" />
+          </div>
+          <button class="btn" onclick="copyShareLink()">📋 Sao chép đường link</button>
+          <div id="lobbyStatus" style="margin-top: 10px; color: var(--green); font-weight: 700;">
+            🟢 Phòng đã mở! Đang chờ học sinh...
+          </div>
+          <div id="connectedPlayersList" style="margin-top: 6px; font-size: 0.88rem; color: #e2e8f0;"></div>
+        </div>
+        <div id="roomPlaceholder" style="padding: 40px 10px; color: #64748b;">
+          Hãy tải đề Word (hoặc dùng đề mẫu) rồi bấm <b>"Tạo Phòng & Mã QR"</b>.
+        </div>
+      </div>
+    </div>
+
+    <!-- BẢNG XẾP HẠNG TRỰC TIẾP TRÊN GIAO DIỆN GIÁO VIÊN -->
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h2 style="color: var(--gold);">🏆 Bảng Xếp Hạng Người Chơi (Cập Nhật Trực Tiếp)</h2>
+          <p style="font-size: 0.85rem; color: #94a3b8;">Ghi nhận Họ và Tên, Lớp, Nhân vật, Đối thủ, Số câu đúng và Tổng điểm của từng học sinh</p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn btn-green" onclick="exportLeaderboardCSV()">📥 Xuất Excel (.CSV)</button>
+          <button class="btn btn-red" id="clearLbBtn" onclick="handleClearLeaderboard()">🗑️ Xóa BXH</button>
+        </div>
+      </div>
+      <div id="teacherLeaderboardWrap" class="lb-table-wrap"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PHẦN 2: HỌC SINH & ĐẤU TRƯỜNG ==================== -->
+  <div id="studentView" class="hidden">
+    <div id="setupScreen" class="card">
+      <h2 style="color: var(--gold); margin-bottom: 12px;">1. Thông Tin Học Sinh & Kết Nối Phòng Thi</h2>
+      <div class="grid-3">
+        <div>
+          <label><b>Họ và tên học sinh (*):</b></label>
+          <input type="text" id="studentNameInput" placeholder="VD: Nguyễn Minh Khôi" />
+        </div>
+        <div>
+          <label><b>Lớp (*):</b></label>
+          <input type="text" id="studentClassInput" placeholder="VD: 9A1" />
+        </div>
+        <div>
+          <label>Mã PIN phòng giáo viên (nếu không quét QR):</label>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="joinPinInput" placeholder="Nhập PIN..." maxlength="6" />
+            <button class="btn btn-cyan" onclick="connectToTeacherRoom()">Vào</button>
+          </div>
+          <div id="joinStatus" style="font-size: 0.82rem; margin-top: 4px; color: var(--cyan);"></div>
+        </div>
+      </div>
+
+      <!-- Nhập thông tin người chơi 2 khi đấu trên cùng 1 máy -->
+      <div id="p2InfoBox" class="grid-2 hidden" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed #334155;">
+        <div>
+          <label style="color: #fca5a5;"><b>Họ và tên Người Chơi 2 (*):</b></label>
+          <input type="text" id="p2NameInput" placeholder="VD: Trần Gia Bảo" />
+        </div>
+        <div>
+          <label style="color: #fca5a5;"><b>Lớp Người Chơi 2 (*):</b></label>
+          <input type="text" id="p2ClassInput" placeholder="VD: 9A1" />
+        </div>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <label style="font-weight: 700; color: var(--gold);">2. Chọn Chế Độ Đối Kháng:</label>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px;">
+          <button id="btnModeAi" class="btn btn-purple mode-active" onclick="selectMode('ai')">🤖 Đấu Với Boss AI (1 Người)</button>
+          <button id="btnModeOnline" class="btn btn-cyan" onclick="selectMode('pvp_online')">🌐 Đối Kháng 2 Người Online (Qua QR/PIN)</button>
+          <button id="btnModeLocal" class="btn" onclick="selectMode('local_2p')">👥 Đấu 2 Người Trên 1 Máy (Bảng Tương Tác)</button>
+        </div>
+        <div id="aiDifficultyBox" style="margin-top: 10px; max-width: 320px;">
+          <label style="font-size: 0.85rem;">Độ khó Boss AI:</label>
+          <select id="aiDifficulty">
+            <option value="easy">Boss Tập Sự (Trả lời sau 7-9 giây)</option>
+            <option value="medium" selected>Boss Chiến Tướng (Trả lời sau 4.5-6.5 giây)</option>
+            <option value="hard">Boss Thần Thoại (Trả lời sau 2.5-4 giây)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top: 18px;">
+        <div class="roster-banner">NHÂN VẬT GAME 2D – CHIÊU THỨC TRUYỀN THUYẾT</div>
+        <div id="charGrid" class="char-grid"></div>
+        <div id="p2CharSelectWrap" class="hidden" style="margin-top: 18px; border-top: 1px dashed #334155; padding-top: 14px;">
+          <h3 style="color: var(--red); margin-bottom: 8px;">Chọn Nhân Vật Cho Người Chơi 2 (Đấu trên cùng máy):</h3>
+          <div id="charGridP2" class="char-grid"></div>
+        </div>
+      </div>
+
+      <div style="margin-top: 22px; text-align: center;">
+        <button class="btn btn-green" style="font-size: 1.1rem; padding: 14px 34px;" onclick="startMatch()">
+          ⚔️ BẮT ĐẦU TRẬN ĐẤU ĐỐI KHÁNG!
+        </button>
+      </div>
+    </div>
+
+    <!-- Màn hình chiến đấu -->
+    <div id="battleScreen" class="hidden">
+      <div class="arena-wrap">
+        <div class="hud-top">
+          <div class="fighter-hud">
+            <div class="fighter-name">
+              <span id="p1HudName">P1</span>
+              <span id="p1HpText">1000/1000</span>
+            </div>
+            <div class="hp-bar-bg"><div id="p1HpBar" class="hp-bar-fill" style="width: 100%;"></div></div>
+          </div>
+          <div id="roundTimer" class="timer-badge">15</div>
+          <div class="fighter-hud">
+            <div class="fighter-name">
+              <span id="p2HpText">1000/1000</span>
+              <span id="p2HudName">P2</span>
+            </div>
+            <div class="hp-bar-bg"><div id="p2HpBar" class="hp-bar-fill p2" style="width: 100%;"></div></div>
+          </div>
+        </div>
+        <div id="ambushBanner" class="ambush-banner">⚡ ĐÁNH ÚP!</div>
+        <canvas id="battleCanvas"></canvas>
+        <!-- Thanh thử nghiệm các động tác võ thuật trực quan -->
+        <div class="move-demo-bar">
+          <button onclick="previewMove('dash_strike')">⚡ Thử: Chạy nhanh đánh</button>
+          <button onclick="previewMove('combo_punch')">👊 Thử: Dùng tay đánh</button>
+          <button onclick="previewMove('roundhouse_kick')">🦵 Thử: Dùng chân đá</button>
+          <button onclick="previewMove('flying_dropkick')">🦅 Thử: Dùng người đạp</button>
+          <button onclick="previewMove('ultimate_skill')">🔥 Thử: Chiêu thức truyền thuyết</button>
+        </div>
+      </div>
+
+      <div class="quiz-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+          <span id="qCounter" style="color: var(--gold); font-weight: 700;">Câu 1/6</span>
+          <span id="battleLog" style="color: var(--cyan); font-size: 0.9rem; font-weight: 600;">Trả lời nhanh hơn để tung đòn đánh úp!</span>
+        </div>
+        <div id="questionText" class="question-text">Đang tải câu hỏi...</div>
+        <div id="optionsContainer" class="options-grid"></div>
+        <div id="local2pHint" class="hidden" style="margin-top: 10px; font-size: 0.85rem; color: #94a3b8; text-align: center;">
+          ⌨️ Phím tắt đấu 2 người: <b>Người 1 (Trái)</b> bấm <code>1 (A), 2 (B), 3 (C), 4 (D)</code> | <b>Người 2 (Phải)</b> bấm <code>7 (A), 8 (B), 9 (C), 0 (D)</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- Màn hình kết quả & Bảng xếp hạng -->
+    <div id="resultScreen" class="card hidden" style="text-align: center; padding: 28px 20px;">
+      <div style="font-size: 3.2rem;">🏆</div>
+      <h2 id="winnerTitle" style="font-size: 1.8rem; color: var(--gold); margin: 8px 0;">CHIẾN THẮNG!</h2>
+      <p id="winnerSubtitle" style="color: #cbd5e1; font-size: 1.02rem; margin-bottom: 16px;"></p>
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px;">
+        <button class="btn btn-green" onclick="startMatch()">🔄 Tái Đấu Ngay</button>
+        <button class="btn btn-cyan" onclick="backToSetup()">🧙 Đổi Nhân Vật / Chế Độ</button>
+      </div>
+      <div style="text-align: left; border-top: 1px solid #273654; padding-top: 16px;">
+        <h3 style="color: var(--gold); margin-bottom: 8px;">🏅 Bảng Xếp Hạng Đấu Trường</h3>
+        <div id="studentLeaderboardWrap" class="lb-table-wrap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== THÔNG BÁO NHẸ (THAY THẾ ALERT/CONFIRM) ====================
+function showToast(msg, duration = 3200) {
+  const area = document.getElementById('toastArea');
+  const el = document.createElement('div');
+  el.className = 'toast-box';
+  el.textContent = msg;
+  area.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity 0.3s';
+    setTimeout(() => el.remove(), 300);
+  }, duration);
+}
+
+// ==================== 1. DỮ LIỆU & HÌNH VẼ 8 NHÂN VẬT CHUẨN ====================
+const CHARACTERS = [
+  {
+    id: 'wukong',
+    name: 'NGỘ KHÔNG',
+    weapon: 'Gậy Như Ý Vàng',
+    skill: 'Thiên Ngoại Phi Bổng',
+    color: '#f59e0b',
+    accent: '#fef08a',
+    secondary: '#b91c1c',
+    hairColor: '#d97706',
+    skinColor: '#f59e0b',
+    armorColor: '#7f1d1d',
+    weaponType: 'staff',
+    artSvg: `<svg viewBox="0 0 260 180">
+      <defs>
+        <radialGradient id="bg-wk" cx="50%" cy="45%" r="65%">
+          <stop offset="0%" stop-color="#f59e0b"/><stop offset="55%" stop-color="#78350f"/><stop offset="100%" stop-color="#1c1917"/>
+        </radialGradient>
+      </defs>
+      <rect width="260" height="180" fill="url(#bg-wk)"/>
+      <path d="M20,165 L240,18" stroke="#fef08a" stroke-width="11" stroke-linecap="round"/>
+      <path d="M20,165 L240,18" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="130" cy="62" r="24" fill="#d97706"/>
+      <circle cx="130" cy="64" r="16" fill="#fcd34d"/>
+      <path d="M114,50 Q130,38 146,50" stroke="#ef4444" stroke-width="5" fill="none"/>
+      <path d="M112,42 Q95,20 75,30 M148,42 Q165,20 185,30" stroke="#ef4444" stroke-width="3" fill="none"/>
+      <circle cx="124" cy="62" r="2.5" fill="#7f1d1d"/><circle cx="136" cy="62" r="2.5" fill="#7f1d1d"/>
+      <path d="M98,90 L162,90 L172,165 L88,165 Z" fill="#991b1b" stroke="#fbbf24" stroke-width="3"/>
+      <circle cx="130" cy="112" r="14" fill="#fbbf24"/>
+      <path d="M35,140 Q130,175 235,85" stroke="#fef08a" stroke-width="4" fill="none" opacity="0.8"/>
+    </svg>`
+  },
+  {
+    id: 'lubu',
+    name: 'LỮ BỐ',
+    weapon: 'Phương Thiên Họa Kích',
+    skill: 'Xích Thố Trảm',
+    color: '#ef4444',
+    accent: '#fca5a5',
+    secondary: '#18181b',
+    hairColor: '#18181b',
+    skinColor: '#fed7aa',
+    armorColor: '#1f2937',
+    weaponType: 'halberd',
+    artSvg: `<svg viewBox="0 0 260 180">
+      <defs>
+        <radialGradient id="bg-lb" cx="50%" cy="45%" r="65%">
+          <stop offset="0%" stop-color="#dc2626"/><stop offset="60%" stop-color="#450a0a"/><stop offset="100%" stop-color="#09090b"/>
+        </radialGradient>
+      </defs>
+      <rect width="260" height="180" fill="url(#bg-lb)"/>
+      <path d="M122,42 Q80,5 40,28 M138,42 Q180,5 220,28" stroke="#ef4444" stroke-width="5" fill="none"/>
+      <polygon points="112,56 130,36 148,56" fill="#fbbf24"/>
+      <circle cx="130" cy="66" r="16" fill="#fed7aa"/>
+      <path d="M90,92 L170,92 L180,170 L80,170 Z" fill="#18181b" stroke="#ef4444" stroke-width="3"/>
+      <line x1="35" y1="168" x2="215" y2="25" stroke="#9ca3af" stroke-width="6"/>
+      <path d="M195,42 Q235,20 225,65 Q205,55 195,42 Z" fill="#ef4444" stroke="#fca5a5" stroke-width="2"/>
+      <path d="M160,15 Q245,55 215,135" stroke="#ef4444" stroke-width="8" fill="none" opacity="0.75"/>
+    </svg>`
+  },
+  {
+    id: 'raiden',
+    name: 'LÔI THẦN RAIDEN',
+    weapon: 'Kiếm Sấm Sét',
+    skill: 'Vô Tưởng Nhất Đao',
+    color: '#a855f7',
+    accent: '#e9d5ff',
+    secondary: '#4c1d95',
+    hairColor: '#581c87',
+    skinColor: '#ffedd5',
+    armorColor: '#4c1d95',
+    weaponType: 'katana',
+    artSvg: `<svg viewBox="0 0 260 180">
+      <defs>
+        <radialGradient id="bg-rd" cx="50%" cy="45%" r="65%">
+          <stop offset="0%" stop-color="#9333ea"/><stop offset="60%" stop-color="#2e1065"/><stop offset="100%" stop-color="#090d16"/>
+        </radialGradient>
+      </defs>
+      <rect width="260" height="180" fill="url(#bg-rd)"/>
+      <circle cx="130" cy="70" r="52" fill="none" stroke="#c084fc" stroke-width="3" stroke-dasharray="10 6"/>
+      <path d="M105,65 Q130,30 155,65 L162,140 L98,140 Z" fill="#3b0764"/>
+      <circle cx="130" cy="64" r="16" fill="#ffedd5"/>
+      <path d="M114,58 Q130,44 146,58" fill="#581c87"/>
+      <path d="M100,90 L160,90 L168,170 L92,170 Z" fill="#6b21a8" stroke="#fbbf24" stroke-width="2"/>
+      <line x1="70" y1="135" x2="210" y2="45" stroke="#f3e8ff" stroke-width="5"/>
+      <polyline points="40,40 75,65 55,85 95,110" stroke="#e9d5ff" stroke-width="3" fill="none"/>
+      <polyline points="220,35 185,60 205,85 170,115" stroke="#e9d5ff" stroke-width="3" fill="none"/>
+    </svg>`
+  },
+  {
+    id: 'jett',
+    name: 'JETT PHONG THẦN',
+    weapon: 'Phi Tiêu Bão Tố',
+    skill: 'Bão Phi Tiêu Kunai',
+    color: '#38bdf8',
+    accent: '#e0f2fe',
+    secondary: '#0f172a',
+    hairColor: '#f8fafc',
+    skinColor: '#ffedd5',
+    armorColor: '#1e293b',
+    weaponType: 'kunai',
+    artSvg: `<svg viewBox="0 0 260 180">
+      <defs>
+        <radialGradient id="bg-jt" cx="50%" cy="45%" r="65%">
+          <stop offset="0%" stop-color="#0284c7"/><stop offset="60%" stop-color="#0f172a"/><stop offset="100%" stop-color="#020617"/>
+        </radialGradient>
+      </defs>
+      <rect width="260" height="180" fill="url(#bg-jt)"/>
+      <ellipse cx="130" cy="95" rx="85" ry="55" fill="none" stroke="#7dd3fc" stroke-width="3" opacity="0.6"/>
+      <circle cx="130" cy="42" r="12" fill="#f8fafc"/>
+      <circle cx="130" cy="64" r="16" fill="#ffedd5"/>
+      <path d="M114,56 Q130,42 146,56" fill="#f8fafc"/>
+      <path d="M104,88 L156,88 L162,168 L98,168 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+      <polygon points="55,60 72,68 55,76" fill="#bae6fd"/>
+      <polygon points="205,60 188,68 205,76" fill="#bae6fd"/>
+      <polygon points="48,110 68,116 48,122" fill="#bae6fd"/>
+      <polygon points="212,110 192,116 212,122" fill="#bae6fd"/>
+    </svg>`
+  },
+  {
+    id: 'yasuo',
+    name: 'YASUO KIẾM KHÁCH',
+    weapon: 'Trường Kiếm Gió',
+    skill: 'Trăn Trối (Sorye Ge Ton)',
+    color: '#06b6d4',
+    accent: '#cffafe',
+    secondary: '#1e3a8a',
+    hairColor: '#1e293b',
+    skinColor: '#fed7aa',
+    armorColor: '#1d4ed8',
+    weaponType: 'katana',
+    artSvg: `<svg viewBox="0 0 260 180">
+      <defs>
+        <radialGradient id="bg-ys" cx="50%" cy="45%" r="65%">
+          <stop offset="0%" stop-color="#0891b2"/><stop offset="60%" stop-color="#164e63"/><stop offset="100%" stop-color="#082f49"/>
+        </radialGradient>
+      </defs>
+      <rect width="260" height="180" fill="url(#bg-ys)"/>
+      <path d="M80,20 Q130,35 180,20 Q150,85 130,155 Q110,85 80,20 Z" fill="#cffafe" opacity="0.22"/>
+      <path d="M126,38 L112,18 L142,24 Z" fill="#0f172a"/>
+      <circle cx="130" cy="64" r="16" fill="#fed7aa"/>
+      <path d="M98,90 L162,90 L168,170 L92,170 Z" fill="#1e3a8a" stroke="#67e8f9" stroke-width="2.5"/>
+      <path d="M40,120 L225,75" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>
+      <path d="M35,135 Q130,105 230,90" stroke="#22d3ee" stroke-width="4" fill="none"/>
+    </svg>`
+  },
+  {
+    id: 'alok',
+    name: 'ALOK SIÊU THANH',
+    weapon: 'Súng Sóng Âm',
+    skill: 'Giai Điệu Hủy Diệt',
+    color: '#22c55e',
+    accent: '#bbf7d0',
+    secondary: '#0284c7',
+    hairColor: '#0f172a',
+    skinColor: '#d97706',
+    armorColor: '#0f172a',
+    weaponType: 'gun',
+    artSvg: `<svg viewBox="0 0 260 180">
+      <defs>
+        <radialGradient id="bg-al" cx="50%" cy="45%" r="65%">
+          <stop offset="0%" stop-color="#0d9488"/><stop offset="60%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#090d16"/>
+        </radialGradient>
+      </defs>
+      <rect width="260" height="180" fill="url(#bg-al)"/>
+      <circle cx="130" cy="64" r="16" fill="#d97706"/>
+      <rect x="116" y="58" width="28" height="7" rx="2" fill="#000" stroke="#38bdf8" stroke-width="1.5"/>
+      <path d="M110,64 A20,20 0 0,1 150,64" stroke="#38bdf8" stroke-width="4" fill="none"/>
+      <path d="M98,90 L162,90 L168,170 L92,170 Z" fill="#0f172a" stroke="#22c55e" stroke-width="2.5"/>
+      <rect x="115" y="108" width="75" height="22" rx="6" fill="#1e293b" stroke="#4ade80" stroke-width="2.5"/>
+      <circle cx="205" cy="119" r="12" fill="none" stroke="#4ade80" stroke-width="3"/>
+      <circle cx="205" cy="119" r="22" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+    </svg>`
+  },
+  {
+    id: 'nakroth',
+    name: 'NAKROTH SÁT THỦ',
+    weapon: 'Song Đao Thẩm Phán',
+    skill: 'Gươm Hành Quyết',
+    color: '#3b82f6',
+    accent: '#bfdbfe',
+    secondary: '#7e22ce',
+    hairColor: '#1e1b4b',
+    skinColor: '#94a3b8',
+    armorColor: '#1e1b4b',
+    weaponType: 'dual',
+    artSvg: `<svg viewBox="0 0 260 180">
+      <defs>
+        <radialGradient id="bg-nk" cx="50%" cy="45%" r="65%">
+          <stop offset="0%" stop-color="#6d28d9"/><stop offset="60%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#050811"/>
+        </radialGradient>
+      </defs>
+      <rect width="260" height="180" fill="url(#bg-nk)"/>
+      <path d="M115,52 L98,25 L122,46 Z M145,52 L162,25 L138,46 Z" fill="#64748b"/>
+      <circle cx="130" cy="64" r="16" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+      <line x1="120" y1="63" x2="140" y2="63" stroke="#e879f9" stroke-width="4"/>
+      <path d="M96,90 L164,90 L172,170 L88,170 Z" fill="#0f172a" stroke="#8b5cf6" stroke-width="2.5"/>
+      <path d="M40,55 L110,125" stroke="#d8b4fe" stroke-width="6" stroke-linecap="round"/>
+      <path d="M220,55 L150,125" stroke="#d8b4fe" stroke-width="6" stroke-linecap="round"/>
+    </svg>`
+  },
+  {
+    id: 'gojo',
+    name: 'GOJO CHÚ THUẬT SƯ',
+    weapon: 'Thuật Thức Vô Hạ Hạn',
+    skill: 'Hư Thức: Tử',
+    color: '#c084fc',
+    accent: '#f3e8ff',
+    secondary: '#ef4444',
+    hairColor: '#ffffff',
+    skinColor: '#ffedd5',
+    armorColor: '#0f172a',
+    weaponType: 'orb',
+    artSvg: `<svg viewBox="0 0 260 180">
+      <defs>
+        <radialGradient id="bg-gj" cx="50%" cy="45%" r="65%">
+          <stop offset="0%" stop-color="#7e22ce"/><stop offset="55%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#050811"/>
+        </radialGradient>
+        <radialGradient id="hollow-purple">
+          <stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#c084fc"/><stop offset="100%" stop-color="#6b21a8"/>
+        </radialGradient>
+      </defs>
+      <rect width="260" height="180" fill="url(#bg-gj)"/>
+      <path d="M110,55 L116,32 L125,48 L132,28 L140,48 L149,33 L152,55 Z" fill="#f8fafc"/>
+      <circle cx="130" cy="64" r="16" fill="#ffedd5"/>
+      <rect x="113" y="56" width="34" height="10" rx="2" fill="#090d16"/>
+      <path d="M98,90 L162,90 L168,170 L92,170 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+      <circle cx="72" cy="112" r="14" fill="#ef4444" opacity="0.75"/>
+      <circle cx="188" cy="112" r="14" fill="#3b82f6" opacity="0.75"/>
+      <circle cx="130" cy="122" r="24" fill="url(#hollow-purple)"/>
+    </svg>`
+  }
+];
+
+// ==================== 2. BIẾN TRẠNG THÁI & BẢNG XẾP HẠNG ====================
+let questions = [];
+let gameMode = 'ai';
+let selectedCharP1 = CHARACTERS[0];
+let selectedCharP2 = CHARACTERS[1];
+let peer = null;
+let hostConnections = [];
+let clientConn = null;
+let currentPin = '';
+let clearConfirmPending = false;
+let leaderboard = JSON.parse(localStorage.getItem('dautruong_lb_v2') || '[]');
+
+// Kênh truyền tin an toàn (hoạt động cả trong Canvas sandbox lẫn đa tab trình duyệt)
+const SafeBus = (() => {
+  const listeners = [];
+  let bc = null;
+  try {
+    if (typeof BroadcastChannel !== 'undefined' && window.origin && window.origin !== 'null') {
+      bc = new BroadcastChannel('dautruong_tri_thuc_bus');
+      bc.onmessage = (e) => listeners.forEach(fn => fn(e.data));
+    }
+  } catch (e) {
+    bc = null;
+  }
+  return {
+    post(msg) {
+      setTimeout(() => listeners.forEach(fn => fn(msg)), 10);
+      if (bc) {
+        try { bc.postMessage(msg); } catch (e) {}
+      }
+    },
+    onMessage(fn) {
+      listeners.push(fn);
+    }
+  };
+})();
+
+// Kiểm tra xem trình duyệt có cho phép mở WebSocket ra ngoài (PeerJS) hay đang ở trong Canvas sandbox
+function canUseWebSocket() {
+  try {
+    const isHttp = window.location.protocol === 'https:' || window.location.protocol === 'http:';
+    const hasValidOrigin = window.origin && window.origin !== 'null';
+    const isCanvasSandbox = window.self !== window.top;
+    return isHttp && hasValidOrigin && !isCanvasSandbox && typeof Peer !== 'undefined';
+  } catch (e) {
+    return false;
+  }
+}
+
+let battle = {
+  active: false, qIndex: 0, timer: 15, timerInterval: null, aiTimeout: null,
+  qStartTime: 0, answeredThisRound: false, p1Stunned: false, p2Stunned: false,
+  p1CorrectCount: 0, p2CorrectCount: 0, moveCycleIndex: 0,
+  p1: { name: 'P1', className: '', char: CHARACTERS[0], hp: 1000, maxHp: 1000, x: 220, y: 270, baseX: 220, baseY: 270, facing: 1, action: 'idle', actionProgress: 0, hurtTimer: 0, afterimages: [] },
+  p2: { name: 'Boss AI', className: 'AI', char: CHARACTERS[1], hp: 1000, maxHp: 1000, x: 880, y: 270, baseX: 880, baseY: 270, facing: -1, action: 'idle', actionProgress: 0, hurtTimer: 0, afterimages: [] },
+  projectiles: [], particles: [], shockwaves: [], floatingTexts: [], shakeTime: 0
+};
+
+// Responsive Canvas Sizing
+function resizeBattleCanvas() {
+  const canvas = document.getElementById('battleCanvas');
+  if (!canvas) return;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  if (rect.width > 0) {
+    canvas.width = 1100;
+    canvas.height = 360;
+  }
+}
+
+window.addEventListener('resize', resizeBattleCanvas);
+
+window.onload = () => {
+  if (window.location.protocol === 'file:' || window.self !== window.top) {
+    document.getElementById('localFileWarn').classList.remove('hidden');
+  }
+  resizeBattleCanvas();
+  renderCharacterCards();
+  renderLeaderboard();
+  loadSampleQuestions(true);
+
+  const params = new URLSearchParams(window.location.search);
+  const urlPin = params.get('pin');
+  if (urlPin) {
+    switchTab('student');
+    document.getElementById('joinPinInput').value = urlPin;
+    setTimeout(() => connectToTeacherRoom(), 400);
+  }
+  requestAnimationFrame(renderArenaLoop);
+};
+
+function switchTab(tab) {
+  document.getElementById('teacherView').classList.toggle('hidden', tab !== 'teacher');
+  document.getElementById('studentView').classList.toggle('hidden', tab !== 'student');
+  document.getElementById('tabTeacher').classList.toggle('active', tab === 'teacher');
+  document.getElementById('tabStudent').classList.toggle('active', tab === 'student');
+  renderLeaderboard();
+}
+
+// ==================== 3. BỘ ĐỌC FILE WORD (.DOCX) ĐỦ 4 ĐÁP ÁN A, B, C, D ====================
+async function handleDocxUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const result = await mammoth.convertToHtml({ arrayBuffer });
+    const parsed = parseWordHtmlToQuestions(result.value);
+    if (parsed.length === 0) {
+      showToast('⚠️ Không tìm thấy câu hỏi hợp lệ. Hãy kiểm tra file Word có đủ A. B. C. D. và bôi đậm đáp án đúng!');
+      return;
+    }
+    questions = parsed;
+    updateQuestionPreview();
+    showToast(`✅ Đã đọc thành công ${questions.length} câu hỏi từ file Word!`);
+  } catch (err) {
+    showToast('❌ Lỗi đọc file Word: ' + err.message);
+  }
+}
+
+function extractTextWithBoldMap(htmlFragment) {
+  const box = document.createElement('div');
+  box.innerHTML = htmlFragment;
+  const rawChars = [];
+
+  function walk(node, isBold) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const str = node.nodeValue.replace(/\u00A0/g, ' ');
+      for (let i = 0; i < str.length; i++) {
+        rawChars.push({ ch: str[i], bold: isBold });
+      }
+    } else if (node.nodeType === Node.ELEMENT_NODE) {
+      const tag = node.tagName.toUpperCase();
+      const styleWeight = node.style && node.style.fontWeight;
+      const nextBold = isBold || tag === 'STRONG' || tag === 'B' || styleWeight === 'bold' || parseInt(styleWeight, 10) >= 600;
+      node.childNodes.forEach(child => walk(child, nextBold));
+    }
+  }
+  walk(box, false);
+
+  let text = '';
+  const boldMap = [];
+  let lastWasSpace = true;
+
+  for (let i = 0; i < rawChars.length; i++) {
+    const c = /\s/.test(rawChars[i].ch) ? ' ' : rawChars[i].ch;
+    if (c === ' ') {
+      if (!lastWasSpace) {
+        text += ' ';
+        boldMap.push(rawChars[i].bold);
+        lastWasSpace = true;
+      }
+    } else {
+      text += c;
+      boldMap.push(rawChars[i].bold);
+      lastWasSpace = false;
+    }
+  }
+  if (text.endsWith(' ')) {
+    text = text.slice(0, -1);
+    boldMap.pop();
+  }
+  return { text, boldMap };
+}
+
+function parseWordHtmlToQuestions(html) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+  const rawBlocks = Array.from(doc.querySelectorAll('p, li, td')).filter(el => {
+    if (el.tagName === 'TD' && el.querySelector('p, li')) return false;
+    return true;
+  });
+
+  const logicalLines = [];
+  rawBlocks.forEach(block => {
+    const parts = block.innerHTML.split(/<br\s*\/?>/i);
+    parts.forEach(part => {
+      const lineData = extractTextWithBoldMap(part);
+      if (lineData.text.length > 0) logicalLines.push(lineData);
+    });
+  });
+
+  const parsedQuestions = [];
+  let currentQ = null;
+
+  logicalLines.forEach(({ text, boldMap }) => {
+    const markerRegex = /(?:^|\s)([A-Da-d])[\.\)\:\-]\s*/g;
+    const markers = [];
+    let m;
+    while ((m = markerRegex.exec(text)) !== null) {
+      const letterPos = m.index + (m[0].startsWith(' ') ? 1 : 0);
+      markers.push({ letter: m[1].toUpperCase(), start: letterPos });
+    }
+
+    if (markers.length === 0) {
+      if (!currentQ || currentQ.options.length > 0) {
+        if (currentQ && currentQ.options.length >= 2) parsedQuestions.push(currentQ);
+        currentQ = { q: text, options: [], answer: 0 };
+      } else {
+        currentQ.q += ' ' + text;
+      }
+    } else {
+      if (markers[0].start > 0) {
+        const leadingQuestion = text.slice(0, markers[0].start).trim();
+        if (leadingQuestion) {
+          if (currentQ && currentQ.options.length >= 2) parsedQuestions.push(currentQ);
+          currentQ = { q: leadingQuestion, options: [], answer: 0 };
+        }
+      }
+      if (!currentQ) currentQ = { q: 'Câu hỏi trắc nghiệm', options: [], answer: 0 };
+
+      for (let i = 0; i < markers.length; i++) {
+        const startIdx = markers[i].start;
+        const endIdx = (i + 1 < markers.length) ? markers[i + 1].start : text.length;
+        const optFullText = text.slice(startIdx, endIdx).trim();
+
+        let boldCount = 0;
+        for (let k = startIdx; k < endIdx; k++) {
+          if (boldMap[k] && text[k] !== ' ') boldCount++;
+        }
+        if (boldCount > 0) currentQ.answer = currentQ.options.length;
+        currentQ.options.push(optFullText);
+      }
+    }
+  });
+
+  if (currentQ && currentQ.options.length >= 2) parsedQuestions.push(currentQ);
+  return parsedQuestions;
+}
+
+function loadSampleQuestions(silent = false) {
+  questions = [
+    { q: 'Câu 1: Đỉnh núi nào được mệnh danh là "Nóc nhà Đông Dương"?', options: ['A. Đỉnh Pu Si Lung', 'B. Đỉnh Fansipan', 'C. Đỉnh Ngọc Linh', 'D. Đỉnh Langbiang'], answer: 1 },
+    { q: 'Câu 2: Hành tinh nào gần Mặt Trời nhất trong Hệ Mặt Trời?', options: ['A. Sao Kim', 'B. Sao Hỏa', 'C. Sao Thủy', 'D. Trái Đất'], answer: 2 },
+    { q: 'Câu 3: Chiến thắng Điện Biên Phủ diễn ra vào năm nào?', options: ['A. 1945', 'B. 1954', 'C. 1968', 'D. 1975'], answer: 1 },
+    { q: 'Câu 4: Đơn vị đo cường độ dòng điện trong hệ SI là gì?', options: ['A. Vôn (V)', 'B. Ôm (Ω)', 'C. Ampe (A)', 'D. Oát (W)'], answer: 2 },
+    { q: 'Câu 5: Tác phẩm "Truyện Kiều" do đại thi hào nào sáng tác?', options: ['A. Nguyễn Trãi', 'B. Nguyễn Du', 'C. Hồ Xuân Hương', 'D. Nguyễn Đình Chiểu'], answer: 1 },
+    { q: 'Câu 6: Giá trị của biểu thức 2³ + 4 × 5 bằng bao nhiêu?', options: ['A. 28', 'B. 60', 'C. 26', 'D. 32'], answer: 0 }
+  ];
+  if (!silent) {
+    updateQuestionPreview();
+    showToast('⚡ Đã nạp bộ đề mẫu 6 câu hỏi!');
+  }
+}
+
+function updateQuestionPreview() {
+  const stats = document.getElementById('questionStats');
+  const preview = document.getElementById('questionPreview');
+  const full4Count = questions.filter(q => q.options.length === 4).length;
+  stats.textContent = `✅ Đã nạp ${questions.length} câu hỏi (${full4Count}/${questions.length} câu đủ 4 đáp án A, B, C, D)!`;
+  preview.classList.remove('hidden');
+
+  preview.innerHTML = questions.map(item => `
+    <div class="q-item">
+      <div><b>${item.q}</b></div>
+      <div class="q-opts-preview">
+        ${item.options.map((opt, i) => `<div class="${i === item.answer ? 'ans-correct' : ''}">${i === item.answer ? '✔ ' : '• '}${opt}</div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ==================== 4. TẠO PHÒNG, LINK & MÃ QR + ĐỒNG BỘ BẢNG XẾP HẠNG ====================
+const localVirtualClients = new Map();
+let myClientId = null;
+
+SafeBus.onMessage((envelope) => {
+  if (!envelope || !envelope.pin) return;
+
+  // 1. Phía Giáo Viên (Host) nhận gói tin từ Học Sinh qua kênh nội bộ
+  if (currentPin && envelope.pin === currentPin && envelope.target === 'host') {
+    let vConn = localVirtualClients.get(envelope.senderId);
+    if (!vConn) {
+      vConn = {
+        open: true,
+        id: envelope.senderId,
+        send(payload) {
+          SafeBus.post({ pin: currentPin, target: envelope.senderId, senderId: 'host', payload });
+        }
+      };
+      localVirtualClients.set(envelope.senderId, vConn);
+      hostConnections.push(vConn);
+      vConn.send({ type: 'SYNC_QUIZ', questions, leaderboard });
+    }
+    handleHostIncomingData(vConn, envelope.payload);
+  }
+
+  // 2. Phía Học Sinh (Client) nhận gói tin từ Giáo Viên
+  if (myClientId && envelope.target === myClientId && envelope.senderId === 'host') {
+    handleClientIncomingData(envelope.payload);
+  }
+});
+
+function handleHostIncomingData(conn, data) {
+  if (!data) return;
+  if (data.type === 'JOIN_INFO') {
+    conn.playerName = `${data.name} (${data.className})`;
+    conn.playerChar = data.char;
+    conn.wantsPvp = data.wantsPvp;
+    updateLobbyPlayers();
+    pairOnlinePlayersIfReady();
+  }
+  if (data.type === 'ATTACK_EVENT' && conn.opponentConn) {
+    conn.opponentConn.send(data);
+  }
+  if (data.type === 'REPORT_SCORE') {
+    addLeaderboardRecord(data.record);
+    hostConnections.forEach(c => { if (c.open) c.send({ type: 'SYNC_LB', leaderboard }); });
+  }
+}
+
+function handleClientIncomingData(data) {
+  if (!data) return;
+  const status = document.getElementById('joinStatus');
+  if (data.type === 'SYNC_QUIZ') {
+    questions = data.questions;
+    if (data.leaderboard) {
+      leaderboard = data.leaderboard;
+      renderLeaderboard();
+    }
+    if (status) status.textContent = `✅ Đã tải thành công ${questions.length} câu hỏi từ giáo viên!`;
+    showToast(`✅ Đã tải ${questions.length} câu hỏi từ phòng giáo viên!`);
+  }
+  if (data.type === 'SYNC_LB') {
+    leaderboard = data.leaderboard;
+    renderLeaderboard();
+  }
+  if (data.type === 'START_PVP') {
+    const oppChar = CHARACTERS.find(c => c.id === data.opponentCharId) || CHARACTERS[1];
+    launchOnlinePvpBattle(data.opponentName, oppChar);
+  }
+  if (data.type === 'ATTACK_EVENT') {
+    triggerAttackAnimation('p2', data.moveType, data.damage, data.isCrit);
+  }
+}
+
+function showRoomUI(pin) {
+  document.getElementById('roomPlaceholder').classList.add('hidden');
+  document.getElementById('roomBox').classList.remove('hidden');
+  document.getElementById('roomPinDisplay').textContent = pin;
+
+  const baseUrl = window.location.href.split('?')[0];
+  const joinUrl = `${baseUrl}?pin=${pin}`;
+  document.getElementById('shareLinkInput').value = joinUrl;
+
+  const qrBox = document.getElementById('qrcode');
+  qrBox.innerHTML = '';
+  new QRCode(qrBox, { text: joinUrl, width: 165, height: 165 });
+}
+
+function createRoom() {
+  if (questions.length === 0) loadSampleQuestions(true);
+  if (peer) {
+    try { peer.destroy(); } catch (e) {}
+    peer = null;
+  }
+
+  hostConnections = [];
+  localVirtualClients.clear();
+  currentPin = Math.floor(1000 + Math.random() * 9000).toString();
+  showRoomUI(currentPin);
+
+  // Chỉ khởi tạo PeerJS WebSocket khi chạy trên tên miền web thật (ngoài Canvas sandbox)
+  if (canUseWebSocket()) {
+    try {
+      const roomId = 'dautruong-' + currentPin;
+      peer = new Peer(roomId);
+      peer.on('open', () => {
+        showToast(`🚀 Đã tạo phòng trực tuyến PIN ${currentPin} và Mã QR thành công!`);
+      });
+      peer.on('connection', conn => {
+        hostConnections.push(conn);
+        conn.on('open', () => {
+          conn.send({ type: 'SYNC_QUIZ', questions, leaderboard });
+        });
+        conn.on('data', data => handleHostIncomingData(conn, data));
+      });
+      peer.on('error', () => {
+        showToast(`🚀 Phòng PIN ${currentPin} đã sẵn sàng (chế độ nội bộ)!`);
+      });
+    } catch (e) {
+      showToast(`🚀 Phòng PIN ${currentPin} đã sẵn sàng!`);
+    }
+  } else {
+    showToast(`🚀 Đã tạo phòng PIN ${currentPin} & Mã QR! Bạn có thể sang tab Học Sinh nhập PIN ${currentPin} để thử ngay.`);
+  }
+}
+
+function updateLobbyPlayers() {
+  const list = document.getElementById('connectedPlayersList');
+  const names = hostConnections.filter(c => c.playerName).map(c => `⚔️ ${c.playerName}`);
+  list.innerHTML = `Học sinh đã vào phòng (${names.length}): <br><b>${names.join(' • ')}</b>`;
+}
+
+function pairOnlinePlayersIfReady() {
+  const waiting = hostConnections.filter(c => c.wantsPvp && !c.opponentConn);
+  if (waiting.length >= 2) {
+    const p1 = waiting[0];
+    const p2 = waiting[1];
+    p1.opponentConn = p2;
+    p2.opponentConn = p1;
+    p1.send({ type: 'START_PVP', role: 'p1', opponentName: p2.playerName, opponentCharId: p2.playerChar.id });
+    p2.send({ type: 'START_PVP', role: 'p2', opponentName: p1.playerName, opponentCharId: p1.playerChar.id });
+  }
+}
+
+function copyShareLink() {
+  const inp = document.getElementById('shareLinkInput');
+  inp.select();
+  inp.setSelectionRange(0, 99999);
+  try {
+    document.execCommand('copy');
+    showToast('📋 Đã sao chép đường link phòng thi!');
+  } catch (e) {
+    showToast('⚠️ Hãy bôi đen và nhấn Ctrl+C để sao chép link.');
+  }
+}
+
+function connectToTeacherRoom() {
+  const pin = document.getElementById('joinPinInput').value.trim();
+  const status = document.getElementById('joinStatus');
+  if (!pin) {
+    showToast('⚠️ Vui lòng nhập mã PIN phòng thi!');
+    return;
+  }
+  status.textContent = '⏳ Đang kết nối tới phòng giáo viên...';
+
+  // Thiết lập kết nối qua kênh nội bộ trước (hoạt động ngay trong Canvas & các tab cùng máy)
+  myClientId = 'student-' + Math.random().toString(36).slice(2, 9);
+  clientConn = {
+    open: true,
+    send(payload) {
+      SafeBus.post({ pin, target: 'host', senderId: myClientId, payload });
+    }
+  };
+  SafeBus.post({ pin, target: 'host', senderId: myClientId, payload: { type: 'HELLO' } });
+
+  // Nếu đang chạy trên trang web thật (ngoài Canvas), kết nối thêm qua PeerJS để đấu xuyên mạng
+  if (canUseWebSocket()) {
+    try {
+      if (peer) peer.destroy();
+      peer = new Peer();
+      peer.on('open', () => {
+        const remoteConn = peer.connect('dautruong-' + pin);
+        remoteConn.on('open', () => {
+          clientConn = remoteConn;
+          status.textContent = '✅ Đã kết nối phòng ' + pin + '! Đang nhận đề thi...';
+        });
+        remoteConn.on('data', data => handleClientIncomingData(data));
+      });
+    } catch (e) {}
+  }
+}
+
+// ==================== 5. QUẢN LÝ BẢNG XẾP HẠNG ====================
+function addLeaderboardRecord(rec) {
+  leaderboard.push(rec);
+  leaderboard.sort((a, b) => b.score - a.score || b.correct - a.correct);
+  localStorage.setItem('dautruong_lb_v2', JSON.stringify(leaderboard));
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const html = leaderboard.length === 0
+    ? `<p style="color:#64748b; padding:14px; text-align:center;">Chưa có học sinh nào hoàn thành trận đấu. Bảng xếp hạng sẽ tự động cập nhật sau mỗi trận!</p>`
+    : `<table class="lb-table">
+        <thead>
+          <tr>
+            <th>Hạng</th>
+            <th>Họ và Tên</th>
+            <th>Lớp</th>
+            <th>Nhân Vật</th>
+            <th>Đối Thủ</th>
+            <th>Câu Đúng</th>
+            <th>Tổng Điểm</th>
+            <th>Kết Quả</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${leaderboard.map((r, i) => `
+            <tr>
+              <td>${i === 0 ? '🥇 #1' : i === 1 ? '🥈 #2' : i === 2 ? '🥉 #3' : '#' + (i + 1)}</td>
+              <td><b>${r.name}</b></td>
+              <td>${r.className}</td>
+              <td>${r.hero}</td>
+              <td>${r.opponent}</td>
+              <td>${r.correct} câu</td>
+              <td style="color:var(--gold); font-weight:900;">${r.score} đ</td>
+              <td><span style="color:${r.win ? '#22c55e' : '#ef4444'}; font-weight:800;">${r.win ? '🏆 THẮNG' : '💀 THUA'}</span></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`;
+
+  const tWrap = document.getElementById('teacherLeaderboardWrap');
+  const sWrap = document.getElementById('studentLeaderboardWrap');
+  if (tWrap) tWrap.innerHTML = html;
+  if (sWrap) sWrap.innerHTML = html;
+}
+
+function exportLeaderboardCSV() {
+  if (leaderboard.length === 0) {
+    showToast('⚠️ Chưa có dữ liệu bảng xếp hạng để xuất!');
+    return;
+  }
+  const header = ['Hang', 'Ho va Ten', 'Lop', 'Nhan Vat', 'Doi Thu', 'So Cau Dung', 'Tong Diem', 'Ket Qua'];
+  const rows = leaderboard.map((r, i) => [
+    i + 1, `"${r.name}"`, `"${r.className}"`, `"${r.hero}"`, `"${r.opponent}"`, r.correct, r.score, r.win ? 'THANG' : 'THUA'
+  ]);
+  const csv = '\uFEFF' + [header.join(','), ...rows.map(e => e.join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'Bang_Xep_Hang_Dau_Truong_Tri_Thuc.csv';
+  link.click();
+  showToast('📥 Đã xuất file Excel (.CSV) Bảng Xếp Hạng!');
+}
+
+function handleClearLeaderboard() {
+  const btn = document.getElementById('clearLbBtn');
+  if (!clearConfirmPending) {
+    clearConfirmPending = true;
+    btn.textContent = '⚠️ Bấm lần nữa để xác nhận xóa';
+    setTimeout(() => {
+      clearConfirmPending = false;
+      btn.textContent = '🗑️ Xóa BXH';
+    }, 3500);
+    return;
+  }
+  clearConfirmPending = false;
+  btn.textContent = '🗑️ Xóa BXH';
+  leaderboard = [];
+  localStorage.removeItem('dautruong_lb_v2');
+  renderLeaderboard();
+  showToast('🗑️ Đã xóa toàn bộ Bảng Xếp Hạng!');
+}
+
+// ==================== 6. CHỌN NHÂN VẬT & CHẾ ĐỘ ====================
+function renderCharacterCards() {
+  const grid1 = document.getElementById('charGrid');
+  const grid2 = document.getElementById('charGridP2');
+  grid1.innerHTML = '';
+  grid2.innerHTML = '';
+
+  CHARACTERS.forEach(c => {
+    const html = `
+      <div class="char-art-box">${c.artSvg}</div>
+      <div class="char-plate">
+        <div class="char-title">${c.name}</div>
+        <div class="char-sub">${c.weapon} – ${c.skill}</div>
+      </div>
+    `;
+    const card1 = document.createElement('div');
+    card1.className = 'char-card' + (c.id === selectedCharP1.id ? ' selected' : '');
+    card1.innerHTML = html;
+    card1.onclick = () => { selectedCharP1 = c; renderCharacterCards(); };
+    grid1.appendChild(card1);
+
+    const card2 = document.createElement('div');
+    card2.className = 'char-card' + (c.id === selectedCharP2.id ? ' selected' : '');
+    card2.innerHTML = html;
+    card2.onclick = () => { selectedCharP2 = c; renderCharacterCards(); };
+    grid2.appendChild(card2);
+  });
+}
+
+function selectMode(mode) {
+  gameMode = mode;
+  document.getElementById('aiDifficultyBox').classList.toggle('hidden', mode !== 'ai');
+  document.getElementById('p2CharSelectWrap').classList.toggle('hidden', mode !== 'local_2p');
+  document.getElementById('p2InfoBox').classList.toggle('hidden', mode !== 'local_2p');
+
+  document.getElementById('btnModeAi').classList.toggle('mode-active', mode === 'ai');
+  document.getElementById('btnModeOnline').classList.toggle('mode-active', mode === 'pvp_online');
+  document.getElementById('btnModeLocal').classList.toggle('mode-active', mode === 'local_2p');
+}
+
+function startMatch() {
+  const fullName = document.getElementById('studentNameInput').value.trim();
+  const className = document.getElementById('studentClassInput').value.trim();
+  if (!fullName || !className) {
+    showToast('⚠️ Vui lòng nhập đầy đủ Họ và Tên và Lớp trước khi vào trận đấu!');
+    return;
+  }
+  if (questions.length === 0) loadSampleQuestions(true);
+
+  if (gameMode === 'pvp_online') {
+    if (!clientConn || !clientConn.open) {
+      showToast('⚠️ Hãy quét mã QR hoặc nhập mã PIN phòng giáo viên trước khi đấu Online!');
+      return;
+    }
+    clientConn.send({ type: 'JOIN_INFO', name: fullName, className, char: selectedCharP1, wantsPvp: true });
+    document.getElementById('joinStatus').textContent = '⏳ Đang ghép cặp với 1 bạn cùng phòng... Vui lòng đợi!';
+    return;
+  }
+
+  let p2Name = 'Boss AI';
+  let p2Class = 'AI';
+  let p2Char = CHARACTERS.find(c => c.id !== selectedCharP1.id) || CHARACTERS[1];
+
+  if (gameMode === 'local_2p') {
+    p2Name = document.getElementById('p2NameInput').value.trim();
+    p2Class = document.getElementById('p2ClassInput').value.trim();
+    if (!p2Name || !p2Class) {
+      showToast('⚠️ Vui lòng nhập Họ và Tên + Lớp cho cả Người Chơi 2!');
+      return;
+    }
+    p2Char = selectedCharP2;
+  }
+
+  initBattleState(fullName, className, selectedCharP1, p2Name, p2Class, p2Char);
+}
+
+function launchOnlinePvpBattle(oppDisplayName, oppChar) {
+  const fullName = document.getElementById('studentNameInput').value.trim() || 'Người Chơi 1';
+  const className = document.getElementById('studentClassInput').value.trim() || '';
+  initBattleState(fullName, className, selectedCharP1, oppDisplayName, 'Online', oppChar);
+}
+
+function initBattleState(p1Name, p1Class, p1Char, p2Name, p2Class, p2Char) {
+  document.getElementById('setupScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('battleScreen').classList.remove('hidden');
+  document.getElementById('local2pHint').classList.toggle('hidden', gameMode !== 'local_2p');
+  resizeBattleCanvas();
+
+  battle.active = true;
+  battle.qIndex = 0;
+  battle.p1CorrectCount = 0;
+  battle.p2CorrectCount = 0;
+  battle.moveCycleIndex = 0;
+
+  battle.p1 = { name: p1Name, className: p1Class, char: p1Char, hp: 1000, maxHp: 1000, x: 220, y: 270, baseX: 220, baseY: 270, facing: 1, action: 'idle', actionProgress: 0, hurtTimer: 0, afterimages: [] };
+  battle.p2 = { name: p2Name, className: p2Class, char: p2Char, hp: 1000, maxHp: 1000, x: 880, y: 270, baseX: 880, baseY: 270, facing: -1, action: 'idle', actionProgress: 0, hurtTimer: 0, afterimages: [] };
+  battle.projectiles = [];
+  battle.particles = [];
+  battle.shockwaves = [];
+  battle.floatingTexts = [];
+
+  updateHudBars();
+  loadNextQuestion();
+}
+
+function backToSetup() {
+  battle.active = false;
+  clearInterval(battle.timerInterval);
+  clearTimeout(battle.aiTimeout);
+  document.getElementById('battleScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('setupScreen').classList.remove('hidden');
+}
+
+// ==================== 7. LOGIC CÂU HỎI & 5 ĐỘNG TÁC ĐÁNH ÚP ====================
+function loadNextQuestion() {
+  if (!battle.active) return;
+  if (battle.qIndex >= questions.length) battle.qIndex = 0;
+
+  const qObj = questions[battle.qIndex];
+  battle.answeredThisRound = false;
+  battle.p1Stunned = false;
+  battle.p2Stunned = false;
+  battle.timer = 15;
+  battle.qStartTime = Date.now();
+
+  document.getElementById('qCounter').textContent = `Hiệp ${battle.qIndex + 1} (Câu ${battle.qIndex + 1}/${questions.length})`;
+  document.getElementById('questionText').textContent = qObj.q;
+  document.getElementById('roundTimer').textContent = battle.timer;
+  document.getElementById('battleLog').textContent = '⚡ Ai chọn đúng đáp án nhanh hơn sẽ lao tới ĐÁNH ÚP!';
+
+  const container = document.getElementById('optionsContainer');
+  container.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  const p1Keys = ['1', '2', '3', '4'];
+  const p2Keys = ['7', '8', '9', '0'];
+
+  qObj.options.forEach((opt, idx) => {
+    const cleanOpt = opt.replace(/^[A-Da-d][\.\)\:\-]\s*/, '');
+    const letter = letters[idx] || String.fromCharCode(65 + idx);
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `
+      <span><span class="opt-letter">${letter}</span>${cleanOpt}</span>
+      ${gameMode === 'local_2p' ? `<span class="key-hint">P1:[${p1Keys[idx]}] | P2:[${p2Keys[idx]}]</span>` : ''}
+    `;
+    btn.onclick = () => submitAnswer('p1', idx);
+    container.appendChild(btn);
+  });
+
+  clearInterval(battle.timerInterval);
+  battle.timerInterval = setInterval(() => {
+    battle.timer--;
+    document.getElementById('roundTimer').textContent = battle.timer;
+    if (battle.timer <= 0) {
+      clearInterval(battle.timerInterval);
+      document.getElementById('battleLog').textContent = '⏰ Hết giờ! Hai đấu sĩ thu thế, chuyển sang câu tiếp theo...';
+      battle.qIndex++;
+      setTimeout(loadNextQuestion, 1300);
+    }
+  }, 1000);
+
+  clearTimeout(battle.aiTimeout);
+  if (gameMode === 'ai') {
+    const diff = document.getElementById('aiDifficulty').value;
+    const delay = diff === 'easy' ? (7000 + Math.random() * 2000)
+                : diff === 'medium' ? (4500 + Math.random() * 2000)
+                : (2500 + Math.random() * 1500);
+    battle.aiTimeout = setTimeout(() => {
+      if (!battle.answeredThisRound && battle.active) {
+        const aiCorrect = Math.random() < (diff === 'easy' ? 0.65 : diff === 'medium' ? 0.8 : 0.92);
+        const chosen = aiCorrect ? qObj.answer : ((qObj.answer + 1) % qObj.options.length);
+        submitAnswer('p2', chosen);
+      }
+    }, delay);
+  }
+}
+
+window.addEventListener('keydown', e => {
+  if (!battle.active || gameMode !== 'local_2p' || battle.answeredThisRound) return;
+  const p1Map = { '1': 0, '2': 1, '3': 2, '4': 3 };
+  const p2Map = { '7': 0, '8': 1, '9': 2, '0': 3 };
+  if (e.key in p1Map) submitAnswer('p1', p1Map[e.key]);
+  if (e.key in p2Map) submitAnswer('p2', p2Map[e.key]);
+});
+
+const MOVE_POOL = ['dash_strike', 'combo_punch', 'roundhouse_kick', 'flying_dropkick'];
+const MOVE_LABELS = {
+  dash_strike: 'CHẠY NHANH TỚI ĐÁNH',
+  combo_punch: 'DÙNG TAY ĐẤNH XUNG KÍCH',
+  roundhouse_kick: 'DÙNG CHÂN ĐÁ VÒNG CẦU',
+  flying_dropkick: 'PHI THÂN DÙNG NGƯỜI ĐẠP',
+  ultimate_skill: 'CHIÊU THỨC TRUYỀN THUYẾT'
+};
+
+function previewMove(moveType) {
+  if (!battle.active) return;
+  triggerAttackAnimation('p1', moveType, 0, moveType === 'ultimate_skill', true);
+}
+
+function submitAnswer(player, optionIdx) {
+  if (!battle.active || battle.answeredThisRound) return;
+  if (player === 'p1' && battle.p1Stunned) return;
+  if (player === 'p2' && battle.p2Stunned) return;
+
+  const qObj = questions[battle.qIndex];
+  const btns = document.querySelectorAll('.opt-btn');
+
+  if (optionIdx === qObj.answer) {
+    battle.answeredThisRound = true;
+    clearInterval(battle.timerInterval);
+    clearTimeout(battle.aiTimeout);
+    if (btns[optionIdx]) btns[optionIdx].classList.add('correct');
+
+    if (player === 'p1') battle.p1CorrectCount++;
+    else battle.p2CorrectCount++;
+
+    const elapsedSec = (Date.now() - battle.qStartTime) / 1000;
+    const isCrit = elapsedSec < 3.8;
+    const damage = isCrit ? 260 : 190;
+
+    let moveType = 'ultimate_skill';
+    if (!isCrit) {
+      moveType = MOVE_POOL[battle.moveCycleIndex % MOVE_POOL.length];
+      battle.moveCycleIndex++;
+    }
+
+    if (gameMode === 'pvp_online' && player === 'p1' && clientConn) {
+      clientConn.send({ type: 'ATTACK_EVENT', moveType, damage, isCrit });
+    }
+    triggerAttackAnimation(player, moveType, damage, isCrit, false);
+  } else {
+    if (btns[optionIdx]) btns[optionIdx].classList.add('wrong');
+    playSound('wrong');
+    if (player === 'p1') {
+      battle.p1Stunned = true;
+      spawnFloatingText(battle.p1.x, battle.p1.y - 110, 'CHOÁNG! SAI RỒI!', '#ef4444');
+      document.getElementById('battleLog').textContent = `❌ ${battle.p1.name} trả lời sai và bị choáng!`;
+    } else {
+      battle.p2Stunned = true;
+      spawnFloatingText(battle.p2.x, battle.p2.y - 110, 'ĐỐI THỦ SAI!', '#22c55e');
+    }
+  }
+}
+
+function triggerAttackAnimation(attackerKey, moveType, damage, isCrit, isDemo = false) {
+  const attacker = battle[attackerKey];
+  const defender = attackerKey === 'p1' ? battle.p2 : battle.p1;
+
+  const moveTitle = moveType === 'ultimate_skill'
+    ? `${attacker.char.skill.toUpperCase()}`
+    : MOVE_LABELS[moveType];
+
+  const banner = document.getElementById('ambushBanner');
+  banner.textContent = `⚡ ${moveTitle}!`;
+  banner.classList.add('show');
+  setTimeout(() => banner.classList.remove('show'), 1250);
+
+  document.getElementById('battleLog').textContent =
+    `🔥 ${attacker.name} thực hiện [${moveTitle}] gây ${damage} sát thương${isCrit ? ' (CHÍ MẠNG!)' : ''}!`;
+
+  attacker.action = moveType;
+  attacker.actionProgress = 0;
+  attacker.afterimages = [];
+  playSound('slash');
+
+  setTimeout(() => {
+    if (!battle.active) return;
+
+    if (moveType === 'ultimate_skill' && (attacker.char.weaponType === 'kunai' || attacker.char.weaponType === 'gun' || attacker.char.weaponType === 'orb')) {
+      battle.projectiles.push({
+        x: attacker.x + attacker.facing * 50,
+        y: attacker.y - 55,
+        vx: attacker.facing * 26,
+        color: attacker.char.color,
+        accent: attacker.char.accent,
+        type: attacker.char.weaponType,
+        onHit: () => resolveImpact(attacker, defender, damage, isCrit, moveType, isDemo)
+      });
+    } else {
+      resolveImpact(attacker, defender, damage, isCrit, moveType, isDemo);
+    }
+  }, 460);
+}
+
+function resolveImpact(attacker, defender, damage, isCrit, moveType, isDemo) {
+  playSound('hit');
+  battle.shakeTime = isCrit ? 20 : 13;
+  defender.hurtTimer = 24;
+
+  if (!isDemo && damage > 0) {
+    defender.hp = Math.max(0, defender.hp - damage);
+    updateHudBars();
+  }
+
+  battle.shockwaves.push({
+    x: defender.x,
+    y: moveType === 'flying_dropkick' ? defender.y : defender.y - 50,
+    radius: 10,
+    maxRadius: isCrit ? 115 : 80,
+    color: attacker.char.color,
+    life: 20
+  });
+
+  for (let i = 0; i < 34; i++) {
+    battle.particles.push({
+      x: defender.x,
+      y: defender.y - 50,
+      vx: (Math.random() - 0.5) * 18,
+      vy: (Math.random() - 0.5) * 18,
+      life: 26 + Math.random() * 14,
+      color: i % 2 === 0 ? attacker.char.color : attacker.char.accent
+    });
+  }
+
+  if (!isDemo && damage > 0) {
+    spawnFloatingText(
+      defender.x, defender.y - 115,
+      `-${damage} HP${isCrit ? ' 💥CHÍ MẠNG!' : ''}`,
+      isCrit ? '#f5c451' : '#ef4444'
+    );
+  }
+
+  if (!isDemo) {
+    setTimeout(() => {
+      if (!battle.active) return;
+      if (defender.hp <= 0) {
+        endMatch(attacker, defender);
+      } else {
+        battle.qIndex++;
+        loadNextQuestion();
+      }
+    }, 950);
+  }
+}
+
+function updateHudBars() {
+  document.getElementById('p1HudName').textContent = `${battle.p1.name} (${battle.p1.className}) — ${battle.p1.char.name}`;
+  document.getElementById('p2HudName').textContent = `${battle.p2.name} (${battle.p2.className}) — ${battle.p2.char.name}`;
+  document.getElementById('p1HpText').textContent = `${battle.p1.hp}/${battle.p1.maxHp}`;
+  document.getElementById('p2HpText').textContent = `${battle.p2.hp}/${battle.p2.maxHp}`;
+  document.getElementById('p1HpBar').style.width = `${(battle.p1.hp / battle.p1.maxHp) * 100}%`;
+  document.getElementById('p2HpBar').style.width = `${(battle.p2.hp / battle.p2.maxHp) * 100}%`;
+}
+
+function spawnFloatingText(x, y, text, color) {
+  battle.floatingTexts.push({ x, y, text, color, life: 55 });
+}
+
+function endMatch(winner, loser) {
+  battle.active = false;
+  clearInterval(battle.timerInterval);
+  clearTimeout(battle.aiTimeout);
+  playSound('win');
+
+  const p1Won = winner === battle.p1;
+  const p1Score = (p1Won ? 500 : 100) + battle.p1.hp + battle.p1CorrectCount * 120;
+  const recP1 = {
+    name: battle.p1.name,
+    className: battle.p1.className,
+    hero: battle.p1.char.name,
+    opponent: `${battle.p2.name} (${battle.p2.char.name})`,
+    correct: battle.p1CorrectCount,
+    score: p1Score,
+    win: p1Won
+  };
+  addLeaderboardRecord(recP1);
+  if (gameMode === 'pvp_online' && clientConn && clientConn.open) {
+    clientConn.send({ type: 'REPORT_SCORE', record: recP1 });
+  }
+
+  if (gameMode === 'local_2p') {
+    const p2Won = winner === battle.p2;
+    const p2Score = (p2Won ? 500 : 100) + battle.p2.hp + battle.p2CorrectCount * 120;
+    addLeaderboardRecord({
+      name: battle.p2.name,
+      className: battle.p2.className,
+      hero: battle.p2.char.name,
+      opponent: `${battle.p1.name} (${battle.p1.char.name})`,
+      correct: battle.p2CorrectCount,
+      score: p2Score,
+      win: p2Won
+    });
+  }
+
+  setTimeout(() => {
+    document.getElementById('battleScreen').classList.add('hidden');
+    document.getElementById('resultScreen').classList.remove('hidden');
+    document.getElementById('winnerTitle').textContent = `🏆 ${winner.name.toUpperCase()} (${winner.className}) CHIẾN THẮNG!`;
+    document.getElementById('winnerSubtitle').textContent =
+      `Anh hùng ${winner.char.name} đã hạ gục ${loser.name} bằng chiêu "${winner.char.skill}"!`;
+  }, 850);
+}
+
+// ==================== 8. ĐỒ HỌA CANVAS & HOẠT ẢNH 5 ĐỘNG TÁC MƯỢT MÀ ====================
+function renderArenaLoop(timestamp) {
+  const canvas = document.getElementById('battleCanvas');
+  if (canvas && !document.getElementById('battleScreen').classList.contains('hidden')) {
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+
+    if (battle.shakeTime > 0) {
+      battle.shakeTime--;
+      ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+    }
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    bgGrad.addColorStop(0, '#070b14');
+    bgGrad.addColorStop(0.65, '#13203b');
+    bgGrad.addColorStop(1, '#090e1a');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = 'rgba(245, 196, 81, 0.14)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(550, 175, 130, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, 290, canvas.width, 70);
+    ctx.strokeStyle = '#f5c451';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 290);
+    ctx.lineTo(canvas.width, 290);
+    ctx.stroke();
+
+    updateFighterKinematics(battle.p1, battle.p2);
+    updateFighterKinematics(battle.p2, battle.p1);
+
+    drawAfterimages(ctx, battle.p1);
+    drawAfterimages(ctx, battle.p2);
+
+    drawDetailedFighter(ctx, battle.p1, timestamp);
+    drawDetailedFighter(ctx, battle.p2, timestamp);
+
+    battle.projectiles.forEach((proj, idx) => {
+      proj.x += proj.vx;
+      ctx.save();
+      ctx.shadowBlur = 22;
+      ctx.shadowColor = proj.color;
+      ctx.fillStyle = proj.accent;
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, proj.type === 'orb' ? 24 : 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = proj.color;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+
+      const target = proj.vx > 0 ? battle.p2 : battle.p1;
+      if (Math.abs(proj.x - target.x) < 48) {
+        proj.onHit();
+        battle.projectiles.splice(idx, 1);
+      }
+    });
+
+    battle.shockwaves.forEach((sw, idx) => {
+      sw.radius += 5.5;
+      sw.life--;
+      ctx.save();
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 4;
+      ctx.globalAlpha = Math.max(0, sw.life / 20);
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      if (sw.life <= 0) battle.shockwaves.splice(idx, 1);
+    });
+
+    battle.particles.forEach((pt, idx) => {
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.life--;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      if (pt.life <= 0) battle.particles.splice(idx, 1);
+    });
+
+    battle.floatingTexts.forEach((ft, idx) => {
+      ft.y -= 1.2;
+      ft.life--;
+      ctx.font = '900 22px Segoe UI';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#000';
+      ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      if (ft.life <= 0) battle.floatingTexts.splice(idx, 1);
+    });
+
+    ctx.restore();
+  }
+  requestAnimationFrame(renderArenaLoop);
+}
+
+function updateFighterKinematics(fighter, enemy) {
+  if (fighter.hurtTimer > 0) fighter.hurtTimer--;
+
+  if (fighter.action === 'idle') {
+    fighter.x += (fighter.baseX - fighter.x) * 0.2;
+    fighter.y += (fighter.baseY - fighter.y) * 0.2;
+    return;
+  }
+
+  fighter.actionProgress += 0.022;
+  const p = fighter.actionProgress;
+  const targetCloseX = enemy.baseX - fighter.facing * 82;
+  const isRangedUlt = fighter.action === 'ultimate_skill' &&
+    (fighter.char.weaponType === 'kunai' || fighter.char.weaponType === 'gun' || fighter.char.weaponType === 'orb');
+
+  if (isRangedUlt) {
+    fighter.x = fighter.baseX + (p < 0.5 ? fighter.facing * 25 * p : -fighter.facing * 20 * Math.sin((p - 0.5) * Math.PI));
+    fighter.y = fighter.baseY - Math.sin(p * Math.PI) * 14;
+  } else if (fighter.action === 'flying_dropkick') {
+    if (p < 0.45) {
+      const t = p / 0.45;
+      fighter.x = fighter.baseX + (targetCloseX - fighter.baseX) * t;
+      fighter.y = fighter.baseY - Math.sin(t * Math.PI * 0.75) * 135;
+    } else if (p < 0.68) {
+      const t = (p - 0.45) / 0.23;
+      fighter.x = targetCloseX + fighter.facing * 15 * Math.sin(t * Math.PI);
+      fighter.y = fighter.baseY - 40 * (1 - t);
+    } else {
+      const t = (p - 0.68) / 0.32;
+      fighter.x = targetCloseX + (fighter.baseX - targetCloseX) * t;
+      fighter.y = fighter.baseY - Math.sin(t * Math.PI) * 35;
+    }
+  } else {
+    if (p < 0.42) {
+      const t = p / 0.42;
+      fighter.x = fighter.baseX + (targetCloseX - fighter.baseX) * (t * t);
+      fighter.y = fighter.baseY - (fighter.action === 'roundhouse_kick' ? Math.sin(t * Math.PI) * 28 : 0);
+      if (Math.random() < 0.65) {
+        fighter.afterimages.push({ x: fighter.x, y: fighter.y, alpha: 0.45 });
+      }
+    } else if (p < 0.68) {
+      fighter.x = targetCloseX;
+      fighter.y = fighter.baseY - (fighter.action === 'roundhouse_kick' ? 18 : 0);
+    } else {
+      const t = (p - 0.68) / 0.32;
+      fighter.x = targetCloseX + (fighter.baseX - targetCloseX) * t;
+      fighter.y = fighter.baseY;
+    }
+  }
+
+  if (fighter.actionProgress >= 1) {
+    fighter.action = 'idle';
+    fighter.actionProgress = 0;
+    fighter.x = fighter.baseX;
+    fighter.y = fighter.baseY;
+  }
+}
+
+function drawAfterimages(ctx, fighter) {
+  fighter.afterimages.forEach((img, idx) => {
+    img.alpha -= 0.04;
+    if (img.alpha <= 0) {
+      fighter.afterimages.splice(idx, 1);
+      return;
+    }
+    ctx.save();
+    ctx.globalAlpha = img.alpha;
+    ctx.fillStyle = fighter.char.color;
+    ctx.beginPath();
+    ctx.roundRect(img.x - 16, img.y - 85, 32, 75, 10);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function drawDetailedFighter(ctx, fighter, time) {
+  const breathe = fighter.action === 'idle' ? Math.sin(time / 180) * 3.5 : 0;
+  const hurtShift = fighter.hurtTimer > 0 ? -fighter.facing * (Math.sin(fighter.hurtTimer) * 14) : 0;
+  const x = fighter.x + hurtShift;
+  const y = fighter.y + breathe;
+  const p = fighter.actionProgress;
+  const f = fighter.facing;
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  if (fighter.action === 'dash_strike' && p < 0.5) {
+    ctx.rotate(f * 0.28);
+  } else if (fighter.action === 'flying_dropkick' && p >= 0.25 && p <= 0.65) {
+    ctx.translate(0, -35);
+    ctx.rotate(-f * 1.15);
+  } else if (fighter.hurtTimer > 0) {
+    ctx.rotate(-f * 0.22);
+  }
+
+  ctx.shadowBlur = fighter.action === 'ultimate_skill' ? 32 : 18;
+  ctx.shadowColor = fighter.hurtTimer > 0 ? '#ef4444' : fighter.char.color;
+
+  ctx.fillStyle = fighter.char.secondary;
+  ctx.beginPath();
+  ctx.moveTo(0, -76);
+  ctx.lineTo(-f * (44 + Math.sin(time / 110) * 9), -16);
+  ctx.lineTo(0, -24);
+  ctx.fill();
+
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+
+  ctx.beginPath();
+  ctx.moveTo(-f * 6, -26);
+  ctx.lineTo(-f * 16, 16);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.translate(f * 6, -26);
+  if (fighter.action === 'roundhouse_kick' && p >= 0.3 && p <= 0.7) {
+    ctx.rotate(-f * 1.45);
+    ctx.strokeStyle = fighter.char.accent;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 48); ctx.stroke();
+    ctx.strokeStyle = fighter.char.color;
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(0, 0, 46, -0.5, 1.2); ctx.stroke();
+  } else if (fighter.action === 'flying_dropkick' && p >= 0.25 && p <= 0.65) {
+    ctx.strokeStyle = fighter.char.accent;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(f * 10, 48); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(f * 16, 42); ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.fillStyle = fighter.char.armorColor;
+  ctx.strokeStyle = fighter.char.color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(-17, -78, 34, 54, 9);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = fighter.char.color;
+  ctx.beginPath();
+  ctx.arc(-f * 14, -72, 8, 0, Math.PI * 2);
+  ctx.arc(f * 14, -72, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = fighter.char.skinColor;
+  ctx.beginPath();
+  ctx.arc(0, -94, 15, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = fighter.char.hairColor;
+  ctx.beginPath();
+  ctx.arc(0, -98, 15, Math.PI, 0);
+  ctx.fill();
+  if (fighter.char.id === 'gojo') {
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(-14, -99, 28, 8);
+  } else if (fighter.char.id === 'alok') {
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(f > 0 ? 1 : -13, -98, 12, 5);
+  } else if (fighter.char.id === 'lubu') {
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, -108); ctx.quadraticCurveTo(-f * 35, -135, -f * 55, -110);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = fighter.char.accent;
+    ctx.fillRect(f > 0 ? 5 : -11, -97, 6, 4);
+  }
+
+  ctx.save();
+  ctx.translate(f * 14, -62);
+
+  if (fighter.action === 'combo_punch' && p >= 0.3 && p <= 0.7) {
+    ctx.strokeStyle = fighter.char.skinColor;
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(f * 46, 0); ctx.stroke();
+    ctx.fillStyle = fighter.char.color;
+    ctx.beginPath(); ctx.arc(f * 52, 0, 14, 0, Math.PI * 2); ctx.fill();
+  } else {
+    const isSwinging = (fighter.action === 'dash_strike' || fighter.action === 'ultimate_skill') && p >= 0.35 && p <= 0.72;
+    const swingAngle = isSwinging ? f * 1.35 : -f * 0.25;
+    ctx.rotate(swingAngle);
+
+    ctx.strokeStyle = fighter.char.skinColor;
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(f * 20, -10); ctx.stroke();
+
+    ctx.strokeStyle = fighter.char.accent;
+    ctx.lineWidth = 5;
+    if (fighter.char.weaponType === 'staff' || fighter.char.weaponType === 'halberd') {
+      const len = (fighter.action === 'ultimate_skill' && isSwinging) ? 95 : 62;
+      ctx.beginPath(); ctx.moveTo(-f * 20, 20); ctx.lineTo(f * len, -len); ctx.stroke();
+      ctx.fillStyle = fighter.char.color;
+      ctx.beginPath(); ctx.arc(f * len, -len, 9, 0, Math.PI * 2); ctx.fill();
+    } else if (fighter.char.weaponType === 'katana' || fighter.char.weaponType === 'dual') {
+      ctx.beginPath(); ctx.moveTo(f * 16, -8); ctx.lineTo(f * 68, -42); ctx.stroke();
+      if (isSwinging) {
+        ctx.strokeStyle = fighter.char.color;
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.arc(0, 0, 74, -0.8, 0.8); ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = fighter.char.color;
+      ctx.beginPath(); ctx.arc(f * 26, -10, 12, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+// ==================== 9. ÂM THANH CHIẾN ĐẤU ====================
+function playSound(type) {
+  try {
+    const actx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.connect(gain);
+    gain.connect(actx.destination);
+
+    if (type === 'slash') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(540, actx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(110, actx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.25, actx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + 0.18);
+      osc.start(); osc.stop(actx.currentTime + 0.18);
+    } else if (type === 'hit') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(150, actx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(40, actx.currentTime + 0.25);
+      gain.gain.setValueAtTime(0.35, actx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + 0.25);
+      osc.start(); osc.stop(actx.currentTime + 0.25);
+    } else if (type === 'wrong') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220, actx.currentTime);
+      osc.frequency.linearRampToValueAtTime(140, actx.currentTime + 0.22);
+      gain.gain.setValueAtTime(0.2, actx.currentTime);
+      osc.start(); osc.stop(actx.currentTime + 0.22);
+    } else if (type === 'win') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(440, actx.currentTime);
+      osc.frequency.setValueAtTime(554, actx.currentTime + 0.12);
+      osc.frequency.setValueAtTime(659, actx.currentTime + 0.24);
+      gain.gain.setValueAtTime(0.25, actx.currentTime);
+      osc.start(); osc.stop(actx.currentTime + 0.45);
+    }
+  } catch (e) {}
+}
+</script>
+</body>
+</html>
